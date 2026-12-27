@@ -17,7 +17,7 @@ TWD is wired through the `twd()` Vite plugin in `vite.config.ts` (and `twdRemote
 
 ### Runner Commands
 
-twd-cli drives its own headless browser — only the dev server has to be up (`npm run dev`).
+twd-cli drives its own headless browser and starts the app itself via `webServer` in `twd.config.json` (`npm run dev:ci -- --strictPort`). If `http://localhost:5173` is already answering, it reuses that server.
 
 ```bash
 # Run all tests

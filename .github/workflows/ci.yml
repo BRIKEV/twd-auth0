@@ -23,15 +23,13 @@ jobs:
 
       # No BFF (backend-service) and no Auth0 in CI: every /api and /auth call is
       # mocked by the TWD tests, and the frontend reads no env vars at startup.
-      - name: Start dev server
-        run: |
-          nohup npm run dev:ci > vite.log 2>&1 &
-          npx wait-on http://localhost:5173
-        env:
-          CI: true
-
+      # twd-cli starts the app via webServer in twd.config.json (npm run dev:ci).
       - name: Run TWD tests
         uses: BRIKEV/twd-cli/.github/actions/run@main
+        env:
+          CI: true
+          VITE_COVERAGE: true
+          NODE_ENV: production
 
       - name: Display coverage
         run: npm run collect:coverage:text
