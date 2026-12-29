@@ -10,7 +10,9 @@
 - **Default branch**: main
 - **Entry point**: src/main.tsx
 - **Public folder**: public/
-- **Test location**: src/twd-test/
+- **Test location**: src/twd-test/, with JSON mocks in src/twd-test/mocks/
+- **Type-check and build**: npm run build
+- **Test lint**: npm run lint:twd
 - **Closing run**: full suite
 
 TWD is wired through the `twd()` Vite plugin in `vite.config.ts` — there is no TWD code in `src/main.tsx`.
@@ -30,6 +32,9 @@ npx twd-cli run --test "should create" --test "should show the error"
 # Only the tests this branch added or changed
 npx twd-cli run --changed-since origin/main
 
+# Look for flaky tests
+npx twd-cli run --cpu-throttle 6 --repeat 5
+
 # Record a run to video (one clip per matched test, needs ffmpeg)
 npx twd-cli run --record --test "should render the list"
 ```
@@ -41,7 +46,7 @@ Every run writes `.twd/report/`: `run.json` (the result), `summary.md` and `inde
 ```typescript
 import { twd, userEvent, screenDom, expect } from "twd-js";
 import { describe, it, beforeEach, afterEach } from "twd-js/runner";
-import { defaultMocks } from "./authUtils"; // authenticated-session mocks
+import { mockNotes, mockSignedIn, mockSignedOut } from "./authUtils"; // the session, as the BFF reports it
 ```
 
 ## Visit Paths
@@ -63,6 +68,22 @@ afterEach(() => {
 });
 ```
 
+No store or cache to reset: the data lives in the React Router loaders, and `twd.visit()` leaves the current screen first, so each visit starts with a new component and new data.
+
+After an action, React Router runs the loaders again. Mock the `GET` with the new data before the submit.
+
+End a test only when that reload has finished: wait for something the page shows when it is idle, like the error message or the empty form. If the test ends before, its mocks are cleared, the late request fails, and React Router throws "Could not find a matching route for errors", which breaks every test after it.
+
+## Contract Validation
+
+`twd.config.json` checks the mocks under `/api` against `contracts/bff-3.0.json` in strict `error` mode. The spec describes `backend-service/routes`, errors included:
+
+- `401` is `text/plain` with the body `Unauthorized` (Express `sendStatus`)
+- `500` is `text/html` (Express error handler)
+- other errors are JSON: `{ "error": "..." }`
+
+Set `responseHeaders: { "Content-Type": ... }` in the mock of a 401 or a 500.
+
 ## API Service Types
 
 Service/API types are located in: `src/api/` (axios client in `client.ts`, `auth.ts`, `notes.ts`)
@@ -82,9 +103,11 @@ When writing tests, refer to library docs for correct ARIA roles and component s
 
 | Module | Import Pattern | Stub Strategy |
 |--------|---------------|---------------|
-| Auth0 (via the BFF in `backend-service/`) | No Auth0 SDK in the frontend — the session is an HttpOnly cookie and the app calls `GET /api/me` (`src/api/auth.ts`) | Mock the network, not a module: `defaultMocks()` in `src/twd-test/authUtils.ts` mocks `me` (`/api/me`, 200 + user) and `getNotes` (`/api/notes`). For the logged-out state mock `/api/me` with `401`. No Sinon needed. |
+| Auth0 (via the BFF in `backend-service/`) | No Auth0 SDK in the frontend. The session is an HttpOnly cookie and the app calls `GET /api/me` (`src/api/auth.ts`) | Mock the network, not a module: `mockSignedIn()` (200 + user) or `mockSignedOut()` (401) in `src/twd-test/authUtils.ts`. No Sinon needed. |
 
-Existing tests register `defaultMocks()` (or a 401 `me` mock) before `twd.visit(...)`, then `await twd.waitForRequests(['me', 'getNotes'])`. The login link points at `/auth/login` (a BFF route) — assert its `href`, never follow it.
+Register `mockSignedIn()` or `mockSignedOut()` before `twd.visit(...)`. For a session that ends in the middle of a test, answer 401 to the next request and call `mockSignedOut()` before it: the login loader calls `/api/me` too.
+
+`/auth/login` and `/auth/logout` are full page navigations to the BFF. Assert the `href` or the form action, never follow them. Use placeholder users (`auth0|ana`, `ana@example.com`), never a real tenant, client id or user id.
 
 ## Portals and Dialogs
 
