@@ -14,7 +14,8 @@ export function NotesPanel({ notes }: NotesProps) {
   const formRef = useRef<HTMLFormElement>(null);
 
   const isSaving = fetcher.state !== "idle";
-  const error = fetcher.data && !fetcher.data.ok ? fetcher.data.error : undefined;
+  // The action answers before the page has loaded the notes again: wait for both.
+  const error = !isSaving && fetcher.data && !fetcher.data.ok ? fetcher.data.error : undefined;
 
   // Empty the form once the note is saved. After an error it keeps the text.
   useEffect(() => {
