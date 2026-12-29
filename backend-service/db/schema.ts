@@ -1,11 +1,15 @@
 import { relations, sql } from "drizzle-orm";
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
+export const ROLES = ["admin", "editor", "viewer"] as const;
+export type Role = (typeof ROLES)[number];
+
 export const users = sqliteTable("users", {
   id: text("id").primaryKey(),
   email: text("email"),
   name: text("name"),
   picture: text("picture"),
+  role: text("role", { enum: ROLES }).notNull().default("viewer"),
   createdAt: integer("created_at", { mode: "timestamp" }).default(sql`(strftime('%s','now'))`),
 });
 
