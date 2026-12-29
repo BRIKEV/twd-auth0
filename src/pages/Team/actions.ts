@@ -10,7 +10,7 @@ export async function actionTeam({ request }: ActionFunctionArgs) {
 
   try {
     const member = await updateMemberRole(id, role);
-    return { ok: true, message: `${memberName(member)} is now: ${ROLE_LABELS[member.role]}.` } as const;
+    return { ok: true, message: `${memberName(member)} now has the ${ROLE_LABELS[member.role]} role.` } as const;
   } catch (error) {
     const response = isAxiosError<{ error?: string }>(error) ? error.response : undefined;
     if (response?.status === 401) {

@@ -16,8 +16,8 @@ const mockMembers = (response = membersMock) =>
     response,
   });
 
-const membersWithLenaAs = (role: Role) =>
-  membersMock.members.map((member) => (member.id === lena.id ? { ...member, role } : member));
+const membersWith = (id: string, role: Role) =>
+  membersMock.members.map((member) => (member.id === id ? { ...member, role } : member));
 
 describe("Team access", () => {
   beforeEach(async () => {
@@ -62,12 +62,12 @@ describe("Team access", () => {
     twd.should(dialog, "be.visible");
 
     // React Router runs the loader again after the action.
-    await mockMembers({ ...membersMock, members: membersWithLenaAs("editor") });
+    await mockMembers({ ...membersMock, members: membersWith(lena.id, "editor") });
     await userEvent.click(await screenDom.findByRole("button", { name: "Change role" }));
 
     const rule = await twd.waitForRequest("updateRole");
     expect(rule.request).to.deep.equal({ role: "editor" });
-    twd.should(await screenDom.findByRole("status"), "have.text", "Lena Novak is now: Editor.");
+    twd.should(await screenDom.findByRole("status"), "have.text", "Lena Novak now has the Editor role.");
     twd.should(await screenDom.findByLabelText("Role of Lena Novak"), "have.value", "editor");
   });
 
@@ -111,7 +111,7 @@ describe("Team access", () => {
     await userEvent.selectOptions(await screenDom.findByLabelText("Role of Lena Novak"), "Admin");
 
     // Another admin took the role away while this page was open.
-    await mockMembers({ ...membersMock, permissions: VIEWER_PERMISSIONS });
+    await mockMembers({ members: membersWith("auth0|ana", "viewer"), permissions: VIEWER_PERMISSIONS });
     await userEvent.click(await screenDom.findByRole("button", { name: "Change role" }));
 
     twd.should(await screenDom.findByRole("alert"), "have.text", "Only an admin can change roles.");

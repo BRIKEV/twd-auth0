@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { startTransition, useState } from "react";
 import { Lock, Search } from "lucide-react";
 import { useFetcher, useLoaderData } from "react-router";
 import { ROLES, type Member, type Role } from "@/api/members";
@@ -42,7 +42,9 @@ function TeamPage() {
 
   const saveChange = async ({ member, role }: RoleChange) => {
     await fetcher.submit({ id: member.id, role }, { method: "post" });
-    setChange(null);
+    // React Router updates the list in a transition. Closing the dialog in another
+    // one keeps the message from appearing before the new role.
+    startTransition(() => setChange(null));
   };
 
   return (
