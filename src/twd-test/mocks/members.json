@@ -1,0 +1,64 @@
+{
+  "members": [
+    {
+      "id": "auth0|ana",
+      "name": "Ana Ruiz",
+      "email": "ana@example.com",
+      "picture": null,
+      "role": "admin"
+    },
+    {
+      "id": "auth0|bruno",
+      "name": "Bruno Costa",
+      "email": "bruno@example.com",
+      "picture": null,
+      "role": "viewer"
+    },
+    {
+      "id": "auth0|chloe",
+      "name": "Chloe Martin",
+      "email": "chloe@example.com",
+      "picture": null,
+      "role": "editor"
+    },
+    {
+      "id": "auth0|diego",
+      "name": "Diego Santos",
+      "email": "diego@example.com",
+      "picture": null,
+      "role": "viewer"
+    },
+    {
+      "id": "auth0|grace",
+      "name": "Grace Kim",
+      "email": "grace@example.com",
+      "picture": null,
+      "role": "editor"
+    },
+    {
+      "id": "auth0|lena",
+      "name": "Lena Novak",
+      "email": "lena@example.com",
+      "picture": null,
+      "role": "viewer"
+    },
+    {
+      "id": "auth0|omar",
+      "name": "Omar Haddad",
+      "email": "omar@example.com",
+      "picture": null,
+      "role": "admin"
+    },
+    {
+      "id": "auth0|yuki",
+      "name": "Yuki Tanaka",
+      "email": "yuki@example.com",
+      "picture": null,
+      "role": "viewer"
+    }
+  ],
+  "permissions": [
+    "read:members",
+    "update:members"
+  ]
+}
