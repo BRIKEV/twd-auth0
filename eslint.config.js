@@ -7,7 +7,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 import twd from 'twd-lint'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'coverage', '.twd']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -20,6 +20,11 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+  },
+  // shadcn/ui files export their variants next to the component.
+  {
+    files: ['src/components/ui/**'],
+    rules: { 'react-refresh/only-export-components': 'off' },
   },
   // TWD tests: catch missing awaits, wrong runner imports and more
   twd.configs.recommended,

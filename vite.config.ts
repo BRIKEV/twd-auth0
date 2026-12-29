@@ -18,18 +18,21 @@ export default defineConfig({
     // configure istanbul plugin
     istanbul({
       include: 'src/**/*',
-      exclude: ['node_modules', 'tests/'],
+      exclude: ['node_modules', '**/*.twd.test.ts', '**/twd-test/**'],
       extension: ['.ts', '.tsx'],
       requireEnv: true,
       checkProd: false,
     }),
-    twd({ 
-      open: false, 
-      position: 'left',
+    twd({
+      testFilePattern: '/**/*.twd.test.ts',
+      search: true,
+      pace: true,
     }),
   ],
   server: {
     port: 5173,
+    // twd-cli writes its report there, and Vite would reload the page.
+    watch: { ignored: ['**/.twd/**'] },
     proxy: {
       "/auth": {
         target: "http://localhost:3000",
