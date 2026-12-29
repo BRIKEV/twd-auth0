@@ -2,7 +2,7 @@
 
 A small notes app behind an [Auth0](https://auth0.com/) login, built with React and [React Router](https://reactrouter.com/), and tested with [TWD (Test While Developing)](https://twd.dev/). Use it to see how to test the pages behind a login without an Auth0 account, one step at a time.
 
-![TWD sidebar next to a React notes app behind an Auth0 login: a test types a title and a text, the new note joins the list of the signed-in user, and then all nine tests run](docs/twd-sidebar.gif)
+![TWD sidebar next to a React notes app behind an Auth0 login: a test types a title and a text, the new note joins the list of the signed-in user, and then all fourteen tests run, with the new Team page among them](docs/twd-sidebar.gif)
 
 Those are real tests, clicking through the real app in the browser. There is no Auth0 tenant and no backend running: TWD mocks every request.
 
@@ -113,9 +113,36 @@ This makes the cases that are hard to reach with a real account easy to test:
 |---|---|---|
 | Signed out | `/api/me` answers 401 | The page sends you to `/login` |
 | The session ends while you write | `POST /api/notes` answers 401 | The action sends you to `/login` |
+| A user with fewer permissions | `/api/members` answers without `update:members` | The roles are read-only |
+| An admin loses the role with the page open | `PATCH /api/members/{id}` answers 403 | The reason appears and the page becomes read-only |
 | The backend is down | `/api/me` answers 500 | You see an error, not the login |
 
 For the second case, change the `me` mock to 401 before you press the button. If it still answers 200, the login page finds a session and sends you back.
+
+### Roles and permissions
+
+The [Team page](src/pages/Team/Team.tsx) lists everyone who has signed in, and an admin can change their roles. The backend decides who may do it, and tells the page with the data:
+
+```json
+{ "members": [], "permissions": ["read:members", "update:members"] }
+```
+
+So one page has two versions, and a test picks one with a mock. This is the read-only one, from [`team.twd.test.ts`](src/twd-test/team.twd.test.ts):
+
+```ts
+await mockMembers({ ...membersMock, permissions: ["read:members"] });
+await twd.visit("/team");
+
+await screenDom.findByText("Read-only access. Only an admin can change roles.");
+expect(screenDom.queryAllByRole("combobox")).to.have.length(0);
+```
+
+Two details to know:
+
+- Auth0 user ids have a pipe, as in `auth0|lena`, and the browser sends it encoded. Mock the encoded URL: `/api/members/auth0%7Clena`.
+- The confirmation is a native `<dialog>` inside the page, so `screenDom` finds it. A dialog in a portal needs `screenDomGlobal`.
+
+![A TWD test signed in as an Auth0 admin changes a teammate from Viewer to Editor in the React app: it picks the role, confirms it in a dialog, and the table and a message show the new role](docs/team-access.gif)
 
 ### What these tests do not prove
 
@@ -126,7 +153,7 @@ They stop where the browser leaves the app. They check that the **Log In** link 
 - the code exchange, the session cookie or its expiry
 - the authorization in the backend: a mocked 401 does not prove that the API protects anything
 
-The backend tests cover part of it, with Auth0 also mocked: the callback, the cookie, and the 401 of each route. They need a SQLite file and placeholder values, not a real tenant:
+The backend tests cover part of it, with Auth0 also mocked: the callback, the cookie, the 401 of each route, and who may change a role. They need a SQLite file and placeholder values, not a real tenant:
 
 ```sh
 cd backend-service
@@ -252,6 +279,8 @@ npm run dev            # port 3000
 
 In another terminal, run `npm run dev` in the root folder and open <http://localhost:5173>. Vite sends `/auth` and `/api` to the backend.
 
+The first user who opens the Team page, or the notes, becomes the admin. The next ones are viewers until an admin changes their role. These roles are in the SQLite database of the example, not in Auth0.
+
 The backend is a small example, not a login to copy into production. It does not send a `state` value to Auth0, it reads the ID token without checking its signature, and its cookie works without HTTPS. Auth0 has an [Express SDK](https://github.com/auth0/express-openid-connect) that takes care of those checks.
 
 ## Project structure
@@ -259,12 +288,12 @@ The backend is a small example, not a login to copy into production. It does not
 ```
 contracts/               # OpenAPI spec the mocks are checked against
 src/
-├── api/                 # API client: session and notes
+├── api/                 # API client: session, notes and members
 ├── components/          # Page shell, notes form and shadcn/ui components
-├── pages/               # Notes and Login, with their loaders and actions
+├── pages/               # Notes, Team and Login, with their loaders and actions
 ├── routes.tsx           # Route table
 └── twd-test/            # TWD tests, their mocks and the session helpers
-backend-service/         # Express backend: Auth0 login, session and notes API
+backend-service/         # Express backend: Auth0 login, session, notes and members API
 twd.config.json          # twd-cli: dev server, contracts, coverage and recording
 ```
 
