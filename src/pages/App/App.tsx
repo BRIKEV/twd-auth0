@@ -1,5 +1,4 @@
 import { useLoaderData } from "react-router";
-import LogoutButton from "@/components/LogoutButton";
 import { NotesPanel } from "@/components/Notes";
 import PageShell from "@/components/PageShell";
 import Profile from "@/components/Profile";
@@ -10,7 +9,7 @@ function App() {
   const { user, notes } = useLoaderData<typeof loaderApp>();
 
   return (
-    <PageShell actions={<LogoutButton />}>
+    <PageShell signedIn>
       <h1 className="text-4xl font-medium tracking-tight sm:text-5xl">Authenticated area</h1>
       <p className="mt-4 max-w-xl text-lg text-foreground/85">
         You are signed in with Auth0. Your session lives in the backend, and this page never sees a token.

@@ -7,6 +7,9 @@ import ErrorPage from "./pages/ErrorPage";
 import LoginPage from "./pages/Login/Login";
 import { loaderLogin } from "./pages/Login/loader";
 import NotFound from "./pages/NotFound";
+import TeamPage from "./pages/Team/Team";
+import { actionTeam } from "./pages/Team/actions";
+import { loaderTeam } from "./pages/Team/loader";
 
 const router = createBrowserRouter([
   {
@@ -16,6 +19,14 @@ const router = createBrowserRouter([
     loader: loaderApp,
     action: actionApp,
     element: <App />,
+  },
+  {
+    path: "/team",
+    HydrateFallback: Loading,
+    errorElement: <ErrorPage />,
+    loader: loaderTeam,
+    action: actionTeam,
+    element: <TeamPage />,
   },
   {
     path: "/login",

@@ -3,6 +3,7 @@ import path from "path";
 import { sessionMiddleware } from "./session";
 import { authRouter } from "./routes/auth";
 import { notesRouter } from "./routes/notes";
+import { membersRouter } from "./routes/members";
 
 const app = express();
 
@@ -29,6 +30,11 @@ app.get("/api/me", (req, res) => {
  * Notes (protected)
  */
 app.use("/api/notes", notesRouter);
+
+/**
+ * Team members and their roles (protected)
+ */
+app.use("/api/members", membersRouter);
 
 
 /**

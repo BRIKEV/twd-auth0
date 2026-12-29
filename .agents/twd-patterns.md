@@ -54,6 +54,7 @@ import { mockNotes, mockSignedIn, mockSignedOut } from "./authUtils"; // the ses
 ```typescript
 await twd.visit("/");
 await twd.visit("/login");
+await twd.visit("/team");
 ```
 
 ## Standard beforeEach / afterEach
@@ -86,7 +87,7 @@ Set `responseHeaders: { "Content-Type": ... }` in the mock of a 401 or a 500.
 
 ## API Service Types
 
-Service/API types are located in: `src/api/` (axios client in `client.ts`, `auth.ts`, `notes.ts`)
+Service/API types are located in: `src/api/` (axios client in `client.ts`, `auth.ts`, `notes.ts`, `members.ts`)
 
 Read files in this folder to understand endpoint URLs and response shapes when writing mock data.
 
@@ -109,7 +110,14 @@ Register `mockSignedIn()` or `mockSignedOut()` before `twd.visit(...)`. For a se
 
 `/auth/login` and `/auth/logout` are full page navigations to the BFF. Assert the `href` or the form action, never follow them. Use placeholder users (`auth0|ana`, `ana@example.com`), never a real tenant, client id or user id.
 
+## Permissions
+
+`GET /api/members` returns `permissions`. With `update:members` the Team page shows a select for each member, without it only badges. Pick the version with the mock. User ids are encoded in URLs: `/api/members/auth0%7Clena`.
+
 ## Portals and Dialogs
+
+The role confirmation is a native `<dialog>` inside the root, so `screenDom` finds it.
+
 
 Use `screenDomGlobal` instead of `screenDom` for elements rendered in portals (modals, dropdowns, tooltips):
 

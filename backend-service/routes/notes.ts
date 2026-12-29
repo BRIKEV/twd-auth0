@@ -1,35 +1,10 @@
-import { Router, type Request, type Response, type NextFunction } from "express";
+import { Router } from "express";
 import { eq, desc } from "drizzle-orm";
 import { db } from "../db/client";
-import { notes, users } from "../db/schema";
+import { notes } from "../db/schema";
+import { ensureUserRecord, requireSessionUser } from "../users";
 
 const notesRouter = Router();
-
-function requireSessionUser(req: Request, res: Response, next: NextFunction) {
-  if (!req.session?.user) {
-    return res.sendStatus(401);
-  }
-  next();
-}
-
-async function ensureUserRecord(sessionUser: { id: string; name?: string; email?: string; picture?: string }) {
-  await db
-    .insert(users)
-    .values({
-      id: sessionUser.id,
-      name: sessionUser.name,
-      email: sessionUser.email,
-      picture: sessionUser.picture,
-    })
-    .onConflictDoUpdate({
-      target: users.id,
-      set: {
-        name: sessionUser.name,
-        email: sessionUser.email,
-        picture: sessionUser.picture,
-      },
-    });
-}
 
 notesRouter.use(requireSessionUser);
 
