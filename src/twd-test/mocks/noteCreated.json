@@ -1,0 +1,9 @@
+{
+  "note": {
+    "id": 2,
+    "userId": "auth0|ana",
+    "title": "New Note",
+    "content": "This is a new note.",
+    "createdAt": "2026-03-03T10:00:00.000Z"
+  }
+}

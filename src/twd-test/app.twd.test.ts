@@ -1,8 +1,13 @@
-import { beforeEach, describe, it, afterEach } from 'twd-js/runner';
-import { twd, screenDom, userEvent, expect } from 'twd-js';
-import { defaultMocks } from './authUtils';
+import { beforeEach, describe, it, afterEach } from "twd-js/runner";
+import { twd, screenDom, userEvent, expect } from "twd-js";
+import { mockNotes, mockSignedIn, mockSignedOut } from "./authUtils";
+import noteCreatedMock from "./mocks/noteCreated.json";
+import notesMock from "./mocks/notes.json";
+import userMock from "./mocks/user.json";
 
-describe('App tests', () => {
+const picture = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxIDEnPjxwYXRoIGZpbGw9JyNkNGExZmYnIGQ9J00wIDBoMXYxSDB6Jy8+PC9zdmc+";
+
+describe("Notes page", () => {
   beforeEach(() => {
     twd.clearRequestMockRules();
   });
@@ -11,48 +16,112 @@ describe('App tests', () => {
     twd.clearRequestMockRules();
   });
 
-  it('should render home page without notes', async () => {
-    await defaultMocks();
-    await twd.visit('/');
-    await twd.waitForRequests(['me', 'getNotes']);
-    const welcomeText = await screenDom.findByRole('heading', { name: 'Authenticated area', level: 1 });
-    twd.should(welcomeText, 'be.visible');
-    const infoText = await screenDom.findByText('You are signed in with Auth0. Manage your profile and jot down quick notes below.');
-    twd.should(infoText, 'be.visible');
-    const signedInText = await screenDom.findByText('Signed in successfully. Your session is handled by the BFF.');
-    twd.should(signedInText, 'be.visible');
-    const avatar = await screenDom.findByRole('img');
-    twd.should(avatar, 'have.attr', 'src', 'https://picsum.photos/id/237/200/300');
-    const noNotesText = await screenDom.findByText('No notes yet. Add your first one.');
-    twd.should(noNotesText, 'be.visible');
+  it("should show the profile and an empty list", async () => {
+    await mockSignedIn({ ...userMock, picture });
+    await mockNotes();
+    await twd.visit("/");
+    await twd.waitForRequests(["me", "getNotes"]);
+
+    const heading = await screenDom.findByRole("heading", { name: "Authenticated area", level: 1 });
+    twd.should(heading, "be.visible");
+    twd.should(await screenDom.findByText("ana@example.com"), "be.visible");
+    const avatar = await screenDom.findByRole("img", { name: "Ana Ruiz" });
+    twd.should(avatar, "have.attr", "src", picture);
+    twd.should(await screenDom.findByText("No notes yet. Add your first one."), "be.visible");
   });
 
-  it('should add a new note', async () => {
-    await defaultMocks();
-    await twd.mockRequest('createNote', {
-      url: '/api/notes',
-      method: 'POST',
+  it("should add a note and show it in the list", async () => {
+    await mockSignedIn();
+    await mockNotes(notesMock);
+    await twd.mockRequest("createNote", {
+      url: "/api/notes",
+      method: "POST",
       status: 201,
-      response: {
-        id: 2,
-        createdAt: 16825152,
-        userId: "google-oauth2|100000000000000000001",
-        title: "New Note",
-        content: "This is a new note."
-      }
+      response: noteCreatedMock,
     });
-    await twd.visit('/');
-    await twd.waitForRequests(['me', 'getNotes']);
-    const titleInput = await screenDom.findByPlaceholderText('Note title');
-    await userEvent.type(titleInput, 'New Note');
-    const contentTextarea = await screenDom.findByPlaceholderText('Optional content');
-    await userEvent.type(contentTextarea, 'This is a new note.');
-    const addButton = await screenDom.findByRole('button', { name: 'Add note' });
-    await userEvent.click(addButton);
-    const rule = await twd.waitForRequest('createNote');
+    await twd.visit("/");
+    await screenDom.findByRole("heading", { name: "Rotate the client secret" });
+
+    // React Router runs the loader again after the action.
+    await mockNotes({ notes: [noteCreatedMock.note, ...notesMock.notes] });
+    await userEvent.type(await screenDom.findByLabelText("Title"), "New Note");
+    await userEvent.type(await screenDom.findByLabelText("Content (optional)"), "This is a new note.");
+    await userEvent.click(await screenDom.findByRole("button", { name: "Add note" }));
+
+    const rule = await twd.waitForRequest("createNote");
     expect(rule.request).to.deep.equal({
-      title: 'New Note',
-      content: 'This is a new note.'
+      title: "New Note",
+      content: "This is a new note.",
     });
+    twd.should(await screenDom.findByRole("heading", { name: "New Note" }), "be.visible");
+    await twd.waitFor(async () => {
+      twd.should(await screenDom.findByLabelText("Title"), "have.value", "");
+    });
+  });
+
+  it("should reject a title with only spaces", async () => {
+    await mockSignedIn();
+    await mockNotes();
+    await twd.visit("/");
+
+    await userEvent.type(await screenDom.findByLabelText("Title"), "   ");
+    await userEvent.click(await screenDom.findByRole("button", { name: "Add note" }));
+
+    twd.should(await screenDom.findByRole("alert"), "have.text", "Title is required");
+  });
+
+  it("should keep the text when the note cannot be saved", async () => {
+    await mockSignedIn();
+    await mockNotes();
+    await twd.mockRequest("createNote", {
+      url: "/api/notes",
+      method: "POST",
+      status: 500,
+      response: "Internal Server Error",
+      responseHeaders: { "Content-Type": "text/html" },
+    });
+    await twd.visit("/");
+
+    await userEvent.type(await screenDom.findByLabelText("Title"), "New Note");
+    await userEvent.click(await screenDom.findByRole("button", { name: "Add note" }));
+
+    const alert = await screenDom.findByRole("alert");
+    twd.should(alert, "have.text", "The note could not be saved. Try again.");
+    twd.should(await screenDom.findByLabelText("Title"), "have.value", "New Note");
+  });
+
+  it("should go to the login when the session ends while adding a note", async () => {
+    await mockSignedIn();
+    await mockNotes();
+    await twd.mockRequest("createNote", {
+      url: "/api/notes",
+      method: "POST",
+      status: 401,
+      response: "Unauthorized",
+      responseHeaders: { "Content-Type": "text/plain" },
+    });
+    await twd.visit("/");
+    await userEvent.type(await screenDom.findByLabelText("Title"), "New Note");
+
+    await mockSignedOut();
+    await userEvent.click(await screenDom.findByRole("button", { name: "Add note" }));
+
+    const heading = await screenDom.findByRole("heading", { name: "Sign in to continue" });
+    twd.should(heading, "be.visible");
+    await twd.url().should("eq", `${window.location.origin}/login`);
+  });
+
+  it("should show an error, not the login, when the session check fails", async () => {
+    await twd.mockRequest("me", {
+      url: "/api/me",
+      method: "GET",
+      status: 500,
+      response: "Internal Server Error",
+      responseHeaders: { "Content-Type": "text/html" },
+    });
+    await twd.visit("/");
+
+    const heading = await screenDom.findByRole("heading", { name: "Something went wrong" });
+    twd.should(heading, "be.visible");
   });
 });
