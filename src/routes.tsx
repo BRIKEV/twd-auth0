@@ -3,13 +3,16 @@ import App from "./pages/App/App";
 import Loading from "./pages/App/Loading";
 import { loaderApp } from "./pages/App/loader";
 import { actionApp } from "./pages/App/actions";
+import ErrorPage from "./pages/ErrorPage";
 import LoginPage from "./pages/Login/Login";
 import { loaderLogin } from "./pages/Login/loader";
+import NotFound from "./pages/NotFound";
 
 const router = createBrowserRouter([
   {
     path: "/",
     HydrateFallback: Loading,
+    errorElement: <ErrorPage />,
     loader: loaderApp,
     action: actionApp,
     element: <App />,
@@ -17,12 +20,13 @@ const router = createBrowserRouter([
   {
     path: "/login",
     HydrateFallback: Loading,
+    errorElement: <ErrorPage />,
     element: <LoginPage />,
     loader: loaderLogin,
   },
   {
-    path: '*',
-    element: <div>404 Not Found</div>,
+    path: "*",
+    element: <NotFound />,
   }
 ]);
 

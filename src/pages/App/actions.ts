@@ -1,4 +1,5 @@
-import { type ActionFunctionArgs } from "react-router";
+import { isAxiosError } from "axios";
+import { redirect, type ActionFunctionArgs } from "react-router";
 import { createNote } from "@/api/notes";
 
 export async function actionApp({ request }: ActionFunctionArgs) {
@@ -13,9 +14,17 @@ export async function actionApp({ request }: ActionFunctionArgs) {
   const content = String(formData.get("content") ?? "");
 
   if (!title) {
-    return { ok: false, error: "Title is required" };
+    return { ok: false, error: "Title is required" } as const;
   }
 
-  const note = await createNote({ title, content });
-  return { ok: true, note };
+  try {
+    const note = await createNote({ title, content });
+    return { ok: true, note } as const;
+  } catch (error) {
+    // The session can end while the page is open.
+    if (isAxiosError(error) && error.response?.status === 401) {
+      return redirect("/login");
+    }
+    return { ok: false, error: "The note could not be saved. Try again." } as const;
+  }
 }

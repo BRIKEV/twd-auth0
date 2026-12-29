@@ -4,8 +4,8 @@ export type Note = {
   id: number;
   userId: string;
   title: string;
-  content: string;
-  createdAt: number | null;
+  content: string | null;
+  createdAt: string | null; // ISO date
 };
 
 export async function fetchNotes() {
