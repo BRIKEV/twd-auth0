@@ -34,7 +34,7 @@ function Avatar({ name, picture, className }: AvatarProps) {
   return (
     <span
       aria-hidden="true"
-      className={cn(base, "grid place-items-center bg-accent text-lg font-medium text-lavender")}
+      className={cn("grid place-items-center bg-accent text-lg font-medium text-lavender", base)}
     >
       {initials(name)}
     </span>
